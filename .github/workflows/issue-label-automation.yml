@@ -23,15 +23,6 @@ jobs:
           team: "celestia-core"
           GITHUB_TOKEN: ${{ secrets.PAT_TEAM_CHECK }}
 
-      # If an issue was unlabeled add `needs:triage`.
-      - name: Maybe label issue with `needs:triage`
-        if: ${{ github.event_name == 'issues' }}
-        uses: andymckay/labeler@3a4296e9dcdf9576b0456050db78cfd34853f260 # master (repo archived)
-        with:
-          add-labels: "needs:triage"
-          ignore-if-labeled: true
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-
       # If an issue or PR was created by someone that isn't part of
       # celestia-core, add the `external` label.
       - name: Maybe label issue or PR with `external`
