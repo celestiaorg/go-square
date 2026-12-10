@@ -26,19 +26,19 @@ jobs:
           - name: tx
             package: ./tx
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Fuzz on the newest Go release, not the go.mod version: under Go 1.26 a
       # fuzz target that reaches the end of its -fuzztime budget fails with
       # "context deadline exceeded" (https://go.dev/issue/75804). See "Go
       # version" in README.md.
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27.x'
       - name: Locate fuzz cache
         id: cache
         run: echo "path=$(go env GOCACHE)/fuzz" >> "$GITHUB_OUTPUT"
       - name: Restore fuzz corpus
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.cache.outputs.path }}
           key: fuzz-${{ runner.os }}-${{ matrix.name }}-${{ github.run_id }}
