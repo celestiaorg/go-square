@@ -617,3 +617,17 @@ func TestRoundDownPowerOfTwoErrors(t *testing.T) {
 		assert.Error(t, err)
 	})
 }
+
+// TestPowerOfTwoHelpersAcceptNamedIntegerTypes checks that the generic helpers
+// accept integer types with a named underlying type, as they did with
+// golang.org/x/exp/constraints.Integer.
+func TestPowerOfTwoHelpersAcceptNamedIntegerTypes(t *testing.T) {
+	type squareSize uint16
+	up, err := inclusion.RoundUpPowerOfTwo(squareSize(5))
+	require.NoError(t, err)
+	assert.Equal(t, squareSize(8), up)
+
+	down, err := inclusion.RoundDownPowerOfTwo(squareSize(5))
+	require.NoError(t, err)
+	assert.Equal(t, squareSize(4), down)
+}

@@ -9,7 +9,6 @@ import (
 
 	"github.com/celestiaorg/go-square/v4/inclusion"
 	"github.com/celestiaorg/go-square/v4/share"
-	"golang.org/x/exp/constraints"
 )
 
 // validateTxOrdering validates that transactions are ordered correctly:
@@ -181,7 +180,7 @@ func Size(length int) (int, error) {
 }
 
 // Deprecated: Use inclusion.RoundUpPowerOfTwo directly.
-func RoundUpPowerOfTwo[I constraints.Integer](input I) (I, error) {
+func RoundUpPowerOfTwo[I integer](input I) (I, error) {
 	return inclusion.RoundUpPowerOfTwo(input)
 }
 
@@ -283,3 +282,10 @@ func WriteSquare(
 }
 
 type PFBDecoder func(txBytes []byte) ([]uint32, error)
+
+// integer is the set of integer types. It matches
+// golang.org/x/exp/constraints.Integer, which this package used before.
+type integer interface {
+	~int | ~int8 | ~int16 | ~int32 | ~int64 |
+		~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~uintptr
+}

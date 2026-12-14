@@ -3,8 +3,6 @@ package inclusion
 import (
 	"fmt"
 	"math/bits"
-
-	"golang.org/x/exp/constraints"
 )
 
 // BlobSharesUsedNonInteractiveDefaults returns the number of shares used by a
@@ -62,7 +60,7 @@ func RoundUpByMultipleOf(cursor, v int) (int, error) {
 }
 
 // RoundUpPowerOfTwo returns the next power of two greater than or equal to input.
-func RoundUpPowerOfTwo[I constraints.Integer](input I) (I, error) {
+func RoundUpPowerOfTwo[I integer](input I) (I, error) {
 	if input <= 1 {
 		return 1, nil
 	}
@@ -77,7 +75,7 @@ func RoundUpPowerOfTwo[I constraints.Integer](input I) (I, error) {
 }
 
 // RoundDownPowerOfTwo returns the next power of two less than or equal to input.
-func RoundDownPowerOfTwo[I constraints.Integer](input I) (I, error) {
+func RoundDownPowerOfTwo[I integer](input I) (I, error) {
 	if input <= 0 {
 		return 0, fmt.Errorf("input %v must be positive", input)
 	}
@@ -151,12 +149,12 @@ func SubTreeWidth(shareCount, subtreeRootThreshold int) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	return getMin(s, minSquareSize), nil
+	return min(s, minSquareSize), nil
 }
 
-func getMin[T constraints.Integer](i, j T) T {
-	if i < j {
-		return i
-	}
-	return j
+// integer is the set of integer types. It matches
+// golang.org/x/exp/constraints.Integer, which this package used before.
+type integer interface {
+	~int | ~int8 | ~int16 | ~int32 | ~int64 |
+		~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~uintptr
 }
