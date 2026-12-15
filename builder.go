@@ -10,7 +10,6 @@ import (
 	v4 "github.com/celestiaorg/go-square/v4/proto/blob/v4"
 	"github.com/celestiaorg/go-square/v4/share"
 	"github.com/celestiaorg/go-square/v4/tx"
-	"golang.org/x/exp/constraints"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -679,6 +678,6 @@ func worstCaseShareIndexes(blobs int) []uint32 {
 }
 
 // IsPowerOfTwo returns true if input is a power of two.
-func IsPowerOfTwo[I constraints.Integer](input I) bool {
+func IsPowerOfTwo[I integer](input I) bool {
 	return input > 0 && input&(input-1) == 0
 }

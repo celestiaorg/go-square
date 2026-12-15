@@ -3,8 +3,7 @@ package share
 import (
 	"errors"
 	"fmt"
-
-	"golang.org/x/exp/slices"
+	"slices"
 )
 
 // SparseShareSplitter lazily splits blobs into shares that will eventually be
