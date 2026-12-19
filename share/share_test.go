@@ -358,3 +358,28 @@ func shareVersionTwoWithSigner(t *testing.T, signer []byte) Share {
 	require.NoError(t, err)
 	return share
 }
+
+func TestRawDataUsingReservedV1ContinuationShare(t *testing.T) {
+	ns := MustNewV0Namespace(bytes.Repeat([]byte{0x1}, NamespaceVersionZeroIDSize))
+	signer := bytes.Repeat([]byte{0xAA}, SignerSize)
+
+	data := make([]byte, FirstSparseShareContentSizeWithSigner+40)
+	for i := range data {
+		data[i] = byte(i%251 + 1)
+	}
+	blob, err := NewV1Blob(ns, data, signer)
+	require.NoError(t, err)
+
+	shares, err := blob.ToShares()
+	require.NoError(t, err)
+	require.Len(t, shares, 2)
+
+	contShare := shares[1]
+	require.False(t, contShare.IsSequenceStart())
+	require.Equal(t, ShareVersionOne, contShare.Version())
+
+	want := contShare.RawData()
+	got, err := contShare.RawDataUsingReserved()
+	require.NoError(t, err)
+	assert.Equal(t, want, got)
+}
