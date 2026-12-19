@@ -197,7 +197,7 @@ func (s *Share) rawDataStartIndexUsingReserved() (int, error) {
 	if isStart {
 		index += SequenceLenBytes
 	}
-	if s.Version() == ShareVersionOne || s.Version() == ShareVersionTwo {
+	if (s.Version() == ShareVersionOne || s.Version() == ShareVersionTwo) && isStart {
 		index += SignerSize
 	}
 
