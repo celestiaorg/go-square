@@ -58,6 +58,9 @@ func fuzzTxs(t *testing.T, ops, raw []byte) []fuzzTx {
 			n := min(param%600, len(raw))
 			ft.c = square.NewClassifiedTx(raw[:n:n])
 			raw = raw[n:]
+			if usesFibreNamespace(ft.c.Bytes) {
+				continue
+			}
 		}
 		txs = append(txs, ft)
 	}
@@ -92,17 +95,42 @@ func fuzzBlobTx(t *testing.T, seed, param int, sel byte) []byte {
 	return raw
 }
 
-// fuzzFibreTx uses namespaces disjoint from fuzzBlobTx: Export orders blobs of
-// one namespace by append order, which Construct's tx ordering would change.
+// fuzzFibreTx uses namespaces disjoint from fuzzBlobTx, and fuzzTxs drops raw
+// blob txs that use them: Export orders blobs of one namespace by append order,
+// which Construct's tx ordering would change.
 func fuzzFibreTx(t *testing.T, seed, param int, sel byte) square.ClassifiedTx {
 	t.Helper()
 	commitment := sha256.Sum256([]byte{byte(seed), byte(param), sel})
 	// The 0xfe prefix is an invalid protobuf tag, so this is never a BlobTx.
 	c, err := test.BuildFibreClassifiedTx(fuzzPayload(0xfe, seed, 1+param%300),
-		share.MustNewV0Namespace([]byte{0xf0, sel % 3}), commitment[:],
+		fuzzFibreNamespace(sel%3), commitment[:],
 		bytes.Repeat([]byte{0xf}, share.SignerSize), uint32(sel))
 	require.NoError(t, err)
 	return c
+}
+
+// fuzzFibreNamespace returns the system blob namespace fuzzFibreTx uses for k.
+func fuzzFibreNamespace(k byte) share.Namespace {
+	return share.MustNewV0Namespace([]byte{0xf0, k})
+}
+
+// usesFibreNamespace reports whether b is a blob tx with a blob in a
+// fuzzFibreTx namespace. Export orders the blobs of one namespace by append
+// order, so such a tx appended after a fibre tx would make the builder and
+// Construct differ only because the oracle reorders the transactions.
+func usesFibreNamespace(b []byte) bool {
+	blobTx, isBlobTx, err := tx.UnmarshalBlobTx(b)
+	if !isBlobTx || err != nil {
+		return false
+	}
+	for _, blob := range blobTx.Blobs {
+		for k := range byte(3) {
+			if blob.Namespace().Equals(fuzzFibreNamespace(k)) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // fuzzCategory is the section of the square c belongs to: 0 normal txs, 1 PFBs,
@@ -152,6 +180,23 @@ func FuzzBuilderParity(f *testing.F) {
 		}
 		checkBuilderParity(t, ops, raw, size, threshold)
 	})
+}
+
+// TestFuzzTxsDropsRawBlobTxInFibreNamespace asserts that fuzzTxs drops a raw
+// blob tx with a blob in a fuzzFibreTx namespace, which would otherwise make
+// the parity oracle compare different blob orders.
+func TestFuzzTxsDropsRawBlobTxInFibreNamespace(t *testing.T) {
+	for k := range byte(3) {
+		blob, err := share.NewV0Blob(fuzzFibreNamespace(k), []byte("raw blob"))
+		require.NoError(t, err)
+		raw, err := tx.MarshalBlobTx([]byte{0xff, 1}, blob)
+		require.NoError(t, err)
+		ops := []byte{fuzzFibre, 5, 0, k, fuzzRaw, byte(len(raw)), byte(len(raw) >> 8), 0}
+		txs := fuzzTxs(t, ops, raw)
+		require.Len(t, txs, 1)
+		require.Equal(t, fuzzFibre, txs[0].kind)
+		checkBuilderParity(t, ops, raw, 3, 64)
+	}
 }
 
 // TestBuilderParitySeeds asserts the seeds reach the accept and revert paths
